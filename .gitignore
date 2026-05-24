@@ -1,0 +1,22 @@
+# 依赖包
+node_modules/
+.venv/
+vendor/
+
+# 配置文件
+.env
+*.config
+
+# 编译产物
+*.class
+*.pyc
+*.exe
+
+# IDE 配置
+.idea/
+.vscode/
+
+# 调试相关（重点）
+debug_log.txt
+server.log
+logs/
