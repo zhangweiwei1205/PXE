@@ -198,7 +198,7 @@ sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
 
 # 绑定 DHCP 服务端端口
-sock.bind(("", 67))
+sock.bind(("192.168.1.1", 67))
 
 print("DHCP Server started...")
 
@@ -248,7 +248,7 @@ while True:
 
         sock.sendto(
             raw,
-            ("255.255.255.255", 68)
+            ("192.168.1.255", 68)
         )
 
         print(f"OFFER -> {ip}")

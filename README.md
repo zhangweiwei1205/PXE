@@ -7259,3 +7259,3837 @@ DHCP Message Type: 1
 这其实已经是：
 
 # 专业协议框架的核心设计。
+
+
+
+太好了。
+
+现在你已经真正：
+
+# “看懂 DHCP Discover”
+
+了。
+
+接下来：
+
+# 真正关键阶段来了：
+
+# DHCP OFFER
+
+也就是：
+
+```
+服务器第一次真正回应客户端
+```
+
+这是巨大跨越。
+
+因为：
+
+到现在为止：
+
+```
+你只是“监听”
+```
+
+接下来：
+
+```
+你将真正成为 DHCP Server
+```
+
+------
+
+# 现在进入：
+
+# Handler Architecture
+
+这是工程化核心。
+
+------
+
+# 为什么现在不能继续在 server.py 里写？
+
+因为：
+
+很快你会有：
+
+- DISCOVER
+- REQUEST
+- INFORM
+- RELEASE
+- PXE
+- iPXE
+
+如果全写 server.py：
+
+```
+会变成一坨
+```
+
+------
+
+# 所以：
+
+# 协议解析
+
+和
+
+# 业务处理
+
+必须分离。
+
+------
+
+# 正确结构
+
+```
+server.py
+    ↓
+handlers.py
+    ↓
+packet.py
+```
+
+------
+
+# STEP 28
+
+# handlers.py
+
+现在真正开始：
+
+# DHCP业务层
+
+------
+
+# 创建：
+
+```
+dhcp/handlers.py
+```
+
+------
+
+# 第一个 Handler
+
+------
+
+# handle_discover
+
+```
+from dhcp.packet import DHCPPacket
+
+from dhcp.options import (
+    MessageTypeOption
+)
+```
+
+------
+
+# handle_discover
+
+```
+def handle_discover(
+    server,
+    packet
+):
+```
+
+为什么传：
+
+```
+server
+```
+
+？
+
+因为：
+
+handler 需要：
+
+- config
+- logger
+- socket
+
+------
+
+# 创建 OFFER Packet
+
+```
+offer = DHCPPacket()
+```
+
+------
+
+# STEP 29
+
+# 填 OFFER Header
+
+这一步非常关键。
+
+------
+
+# op
+
+```
+offer.op = 2
+```
+
+为什么？
+
+| 值   | 意义        |
+| ---- | ----------- |
+| 1    | BOOTREQUEST |
+| 2    | BOOTREPLY   |
+
+------
+
+# xid
+
+```
+offer.xid = packet.xid
+```
+
+为什么必须一样？
+
+因为：
+
+```
+DHCP靠 xid 匹配请求/响应
+```
+
+------
+
+# htype/hlen
+
+```
+offer.htype = packet.htype
+
+offer.hlen = packet.hlen
+```
+
+------
+
+# chaddr
+
+```
+offer.chaddr = packet.chaddr
+```
+
+------
+
+# yiaddr（重要）
+
+现在：
+
+```
+给客户端分配IP
+```
+
+------
+
+# 临时写死
+
+```
+offer.yiaddr = "192.168.1.100"
+```
+
+后面：
+
+才会做：
+
+- lease
+- IP pool
+- MAC绑定
+
+------
+
+# siaddr
+
+```
+offer.siaddr = server.config.server_ip
+```
+
+------
+
+# STEP 30
+
+# 添加 Options
+
+现在真正进入：
+
+# DHCP Response
+
+------
+
+# Message Type = OFFER
+
+```
+offer.options.append(
+    MessageTypeOption(2)
+)
+```
+
+------
+
+# 为什么 2？
+
+| 值   | 类型     |
+| ---- | -------- |
+| 1    | DISCOVER |
+| 2    | OFFER    |
+| 3    | REQUEST  |
+| 5    | ACK      |
+
+------
+
+# 现在：
+
+你第一次真正：
+
+# “构造 DHCP 包”
+
+了。
+
+------
+
+# 但：
+
+现在缺少：
+
+# to_bytes()
+
+------
+
+# STEP 31
+
+# packet.py 实现 to_bytes()
+
+现在：
+
+你已经有：
+
+```
+bytes -> packet
+```
+
+接下来：
+
+# packet -> bytes
+
+------
+
+# to_bytes
+
+在：
+
+```
+DHCPPacket
+```
+
+里新增：
+
+------
+
+# header pack
+
+```
+def to_bytes(self):
+```
+
+------
+
+# pack
+
+```
+header = struct.pack(
+    DHCP_HEADER_FORMAT,
+
+    self.op,
+
+    self.htype,
+
+    self.hlen,
+
+    self.hops,
+
+    self.xid,
+
+    self.secs,
+
+    self.flags,
+
+    socket.inet_aton(
+        self.ciaddr
+    ),
+
+    socket.inet_aton(
+        self.yiaddr
+    ),
+
+    socket.inet_aton(
+        self.siaddr
+    ),
+
+    socket.inet_aton(
+        self.giaddr
+    ),
+
+    self.chaddr.ljust(
+        16,
+        b"\x00"
+    ),
+
+    b"\x00" * 64,
+
+    b"\x00" * 128
+)
+```
+
+------
+
+# 为什么：
+
+```
+ljust(16)
+```
+
+？
+
+因为：
+
+DHCP：
+
+```
+chaddr固定16字节
+```
+
+必须补零。
+
+------
+
+# STEP 32
+
+# Magic Cookie
+
+------
+
+# magic cookie
+
+```
+magic_cookie = (
+    b"\x63\x82\x53\x63"
+)
+```
+
+------
+
+# STEP 33
+
+# encode options
+
+------
+
+# option_bytes
+
+```
+option_bytes = b""
+```
+
+------
+
+# 遍历
+
+```
+for option in self.options:
+
+    option_bytes += option.encode()
+```
+
+------
+
+# END Option
+
+DHCP：
+
+必须：
+
+```
+255结尾
+```
+
+------
+
+# append end
+
+```
+option_bytes += b"\xff"
+```
+
+------
+
+# return
+
+```
+return (
+    header +
+    magic_cookie +
+    option_bytes
+)
+```
+
+------
+
+# 到这里：
+
+你已经真正：
+
+# 实现完整 DHCP Packet Serializer
+
+了。
+
+------
+
+# STEP 34
+
+# send OFFER
+
+回到：
+
+```
+handlers.py
+```
+
+------
+
+# sendto
+
+```
+server.sock.sendto(
+
+    offer.to_bytes(),
+
+    (
+        "255.255.255.255",
+        68
+    )
+)
+```
+
+------
+
+# 为什么广播？
+
+因为：
+
+客户端：
+
+```
+还没有 IP
+```
+
+------
+
+# STEP 35
+
+# server.py 接入 handler
+
+现在：
+
+# 真正进入：
+
+# Dispatcher
+
+------
+
+# import
+
+```
+from dhcp.handlers import (
+    handle_discover
+)
+```
+
+------
+
+# 获取消息类型
+
+```
+msg_type = packet.get_option(
+    MessageTypeOption
+)
+```
+
+------
+
+# dispatch
+
+```
+if msg_type:
+
+    if msg_type.msg_type == 1:
+
+        self.logger.info(
+            "DHCP DISCOVER"
+        )
+
+        handle_discover(
+            self,
+            packet
+        )
+```
+
+------
+
+# 现在：
+
+你的服务器：
+
+# 已经能真正响应 DHCP
+
+了。
+
+------
+
+# STEP 36
+
+# 测试
+
+现在：
+
+Windows：
+
+```
+ipconfig /renew
+```
+
+Linux：
+
+```
+sudo dhclient
+```
+
+------
+
+# 你应该看到：
+
+```
+DHCP DISCOVER
+```
+
+然后：
+
+客户端可能：
+
+- 收到 OFFER
+- 或继续 REQUEST
+- 或系统 DHCP 混乱
+
+都正常。
+
+因为：
+
+你现在：
+
+```
+还没完整 ACK 流程
+```
+
+------
+
+# 但这一步意义巨大
+
+因为：
+
+你已经真正：
+
+# “发出了 DHCP OFFER”
+
+------
+
+# 到这里：
+
+你已经完成：
+
+| 能力           | 状态 |
+| -------------- | ---- |
+| DHCP Parse     | ✅    |
+| DHCP Serialize | ✅    |
+| DHCP DISCOVER  | ✅    |
+| DHCP OFFER     | ✅    |
+| Handler架构    | ✅    |
+| Dispatcher     | ✅    |
+
+这已经不是 Demo 了。
+
+这是：
+
+# 真正 DHCP Server 雏形。
+
+接下来呢
+
+现在进入：
+
+# DHCP State Machine（状态机）
+
+这是：
+
+# DHCP 真正核心
+
+因为：
+
+到目前为止：
+
+```
+你只是：
+“收到 DISCOVER 回 OFFER”
+```
+
+但：
+
+真正 DHCP：
+
+# 是状态转换
+
+------
+
+# DHCP 四步
+
+客户端：
+
+```
+DISCOVER
+```
+
+服务器：
+
+```
+OFFER
+```
+
+客户端：
+
+```
+REQUEST
+```
+
+服务器：
+
+```
+ACK
+```
+
+------
+
+# 为什么需要 REQUEST？
+
+因为：
+
+客户端可能：
+
+```
+收到多个 OFFER
+```
+
+最终：
+
+```
+只选择一个
+```
+
+所以：
+
+REQUEST 本质：
+
+```
+“我决定用你这个 IP”
+```
+
+------
+
+# ACK 的意义
+
+ACK 才是真正：
+
+# “租约生效”
+
+------
+
+# 现在开始：
+
+# Lease System（租约系统）
+
+这是 DHCP Server 灵魂。
+
+------
+
+# 为什么需要 Lease？
+
+因为：
+
+服务器必须记住：
+
+| MAC      | IP            |
+| -------- | ------------- |
+| AA:BB:CC | 192.168.1.100 |
+
+否则：
+
+```
+每次 DISCOVER
+都可能分配不同IP
+```
+
+会炸。
+
+------
+
+# STEP 37
+
+# lease.py
+
+现在真正开始：
+
+# 状态持久化
+
+------
+
+# 创建：
+
+```
+dhcp/lease.py
+```
+
+------
+
+# 第一版 LeaseManager
+
+------
+
+# LeaseManager
+
+```
+import time
+```
+
+------
+
+# init
+
+```
+class LeaseManager:
+
+    def __init__(self):
+
+        self.leases = {}
+```
+
+------
+
+# 为什么用 dict？
+
+因为：
+
+你本质需要：
+
+```
+MAC -> Lease
+```
+
+映射。
+
+------
+
+# Lease 数据结构
+
+现在先简单。
+
+------
+
+# lease dict
+
+```
+{
+    mac: {
+
+        "ip": "...",
+
+        "expire": ...
+
+    }
+}
+```
+
+------
+
+# STEP 38
+
+# MAC 转字符串
+
+为什么需要？
+
+因为：
+
+现在：
+
+```
+packet.chaddr
+```
+
+是 bytes。
+
+dict key 不方便阅读。
+
+------
+
+# utils/net.py
+
+新增：
+
+```
+def mac_bytes_to_str(mac):
+
+    return ":".join(
+        f"{b:02x}"
+        for b in mac
+    )
+```
+
+------
+
+# 示例
+
+```
+b'\xaa\xbb\xcc'
+```
+
+变：
+
+```
+aa:bb:cc
+```
+
+------
+
+# STEP 39
+
+# allocate_ip()
+
+现在真正开始：
+
+# IP Pool
+
+------
+
+# allocate_ip
+
+```
+def allocate_ip(self, mac):
+```
+
+------
+
+# 已存在 lease
+
+```
+if mac in self.leases:
+
+    return self.leases[mac]["ip"]
+```
+
+------
+
+# 新 IP
+
+现在：
+
+先简单。
+
+------
+
+# 从 .100 开始
+
+```
+ip = (
+    f"192.168.1."
+    f"{100 + len(self.leases)}"
+)
+```
+
+------
+
+# 保存
+
+```
+self.leases[mac] = {
+
+    "ip": ip,
+
+    "expire": time.time() + 3600
+}
+```
+
+------
+
+# return
+
+```
+return ip
+```
+
+------
+
+# 为什么先不用复杂算法？
+
+因为：
+
+现在重点：
+
+```
+先建立：
+“租约系统”
+```
+
+不是：
+
+```
+做企业级 IPAM
+```
+
+------
+
+# STEP 40
+
+# 在 server.py 初始化 lease manager
+
+------
+
+# import
+
+```
+from dhcp.lease import LeaseManager
+```
+
+------
+
+# **init**
+
+```
+self.lease_manager = (
+    LeaseManager()
+)
+```
+
+------
+
+# STEP 41
+
+# DISCOVER 分配 IP
+
+现在：
+
+回到：
+
+```
+handle_discover()
+```
+
+------
+
+# MAC字符串
+
+```
+from utils.net import (
+    mac_bytes_to_str
+)
+```
+
+------
+
+# mac
+
+```
+mac = mac_bytes_to_str(
+    packet.chaddr
+)
+```
+
+------
+
+# allocate
+
+```
+ip = (
+    server.lease_manager
+    .allocate_ip(mac)
+)
+```
+
+------
+
+# yiaddr
+
+替换：
+
+```
+offer.yiaddr = ip
+```
+
+------
+
+# 日志
+
+```
+server.logger.info(
+    f"Offer {ip} to {mac}"
+)
+```
+
+------
+
+# 到这里：
+
+你已经真正：
+
+# 实现 DHCP 租约
+
+了。
+
+------
+
+# STEP 42
+
+# REQUEST Handler
+
+现在：
+
+# 真正完成 DHCP 四步
+
+------
+
+# 新增：
+
+```
+handle_request()
+```
+
+------
+
+# 结构几乎一样
+
+因为：
+
+ACK 和 OFFER：
+
+非常像。
+
+------
+
+# REQUEST handler
+
+```
+def handle_request(
+    server,
+    packet
+):
+```
+
+------
+
+# ACK Packet
+
+```
+ack = DHCPPacket()
+```
+
+------
+
+# 基本字段
+
+```
+ack.op = 2
+
+ack.xid = packet.xid
+
+ack.htype = packet.htype
+
+ack.hlen = packet.hlen
+
+ack.chaddr = packet.chaddr
+```
+
+------
+
+# 获取 lease
+
+```
+mac = mac_bytes_to_str(
+    packet.chaddr
+)
+```
+
+------
+
+# 查询 IP
+
+```
+ip = (
+    server.lease_manager
+    .allocate_ip(mac)
+)
+```
+
+------
+
+# yiaddr
+
+```
+ack.yiaddr = ip
+```
+
+------
+
+# ACK option
+
+```
+ack.options.append(
+    MessageTypeOption(5)
+)
+```
+
+为什么 5？
+
+| 值   | 类型     |
+| ---- | -------- |
+| 5    | DHCP ACK |
+
+------
+
+# send
+
+```
+server.sock.sendto(
+
+    ack.to_bytes(),
+
+    (
+        "255.255.255.255",
+        68
+    )
+)
+```
+
+------
+
+# 日志
+
+```
+server.logger.info(
+    f"ACK {ip} to {mac}"
+)
+```
+
+------
+
+# STEP 43
+
+# Dispatcher 增加 REQUEST
+
+回到：
+
+```
+server.py
+```
+
+------
+
+# import
+
+```
+from dhcp.handlers import (
+    handle_request
+)
+```
+
+------
+
+# dispatcher
+
+```
+elif msg_type.msg_type == 3:
+
+    self.logger.info(
+        "DHCP REQUEST"
+    )
+
+    handle_request(
+        self,
+        packet
+    )
+```
+
+------
+
+# 到这里：
+
+# DHCP 基本流程已经完成
+
+------
+
+# 你现在已经拥有：
+
+| 功能       | 状态 |
+| ---------- | ---- |
+| DISCOVER   | ✅    |
+| OFFER      | ✅    |
+| REQUEST    | ✅    |
+| ACK        | ✅    |
+| Lease      | ✅    |
+| IP Pool    | ✅    |
+| Dispatcher | ✅    |
+
+------
+
+# 现在：
+
+客户端可能：
+
+# 真正拿到 IP
+
+了。
+
+------
+
+# Windows 测试
+
+```
+ipconfig /renew
+```
+
+然后：
+
+```
+ipconfig
+```
+
+看看：
+
+```
+IPv4 Address
+```
+
+是否：
+
+```
+192.168.1.100
+```
+
+------
+
+# 注意（非常重要）
+
+你可能：
+
+# 会失败
+
+原因：
+
+Windows DHCP 非常严格。
+
+你现在：
+
+还缺：
+
+- subnet mask
+- router
+- server id
+- lease time
+
+等关键 options。
+
+------
+
+# 但：
+
+这完全正常。
+
+因为：
+
+你已经：
+
+# 真正走到：
+
+“DHCP 工程化实现”
+
+阶段了。
+
+------
+
+# 下一步（非常关键）
+
+我们会真正实现：
+
+# 核心 DHCP Options
+
+包括：
+
+- Option 1 Subnet Mask
+- Option 3 Router
+- Option 6 DNS
+- Option 51 Lease Time
+- Option 54 Server Identifier
+
+然后：
+
+# Windows/Linux 才会真正接受你的 ACK
+
+这是：
+
+# “从能发包”
+
+到
+
+# “真正兼容客户端”
+
+的关键阶段。
+
+继续下一步
+
+好。
+
+现在进入：
+
+# DHCP Compatibility（兼容性阶段）
+
+这是：
+
+```
+“能发包”
+```
+
+到：
+
+```
+“真实客户端认可”
+```
+
+之间最关键的一步。
+
+------
+
+# 为什么现在 Windows 可能不接受？
+
+因为：
+
+你当前 ACK：
+
+```
+信息不完整
+```
+
+真实客户端会认为：
+
+```
+“这个 DHCP Server 不正规”
+```
+
+------
+
+# DHCP 客户端真正关心：
+
+| Option | 意义           |
+| ------ | -------------- |
+| 1      | 子网掩码       |
+| 3      | 网关           |
+| 6      | DNS            |
+| 51     | 租约时间       |
+| 54     | DHCP Server ID |
+
+缺少这些：
+
+很多系统：
+
+```
+直接拒绝 ACK
+```
+
+------
+
+# 所以：
+
+现在真正开始：
+
+# DHCP Option Framework 扩展
+
+你会发现：
+
+```
+现在工程结构优势开始出现
+```
+
+因为：
+
+你只需要：
+
+```
+新增 Option 类
+```
+
+整个系统自动扩展。
+
+------
+
+# STEP 44
+
+# SubnetMaskOption
+
+现在：
+
+# options.py
+
+新增：
+
+------
+
+# Option 1
+
+```
+import socket
+```
+
+------
+
+# SubnetMaskOption
+
+```
+class SubnetMaskOption(
+    DHCPOption
+):
+
+    code = 1
+```
+
+------
+
+# init
+
+```
+def __init__(self, mask):
+
+    self.mask = mask
+```
+
+------
+
+# encode
+
+```
+def encode(self):
+
+    ip = socket.inet_aton(
+        self.mask
+    )
+
+    return (
+        struct.pack(
+            "!BB",
+            self.code,
+            4
+        ) +
+        ip
+    )
+```
+
+------
+
+# 为什么：
+
+```
+4
+```
+
+？
+
+因为：
+
+IPv4：
+
+```
+固定4字节
+```
+
+------
+
+# decode
+
+```
+@classmethod
+def decode(cls, data):
+
+    return cls(
+        socket.inet_ntoa(data)
+    )
+```
+
+------
+
+# STEP 45
+
+# RouterOption
+
+Option 3。
+
+------
+
+# RouterOption
+
+```
+class RouterOption(
+    DHCPOption
+):
+
+    code = 3
+```
+
+------
+
+# init
+
+```
+def __init__(self, router):
+
+    self.router = router
+```
+
+------
+
+# encode
+
+```
+def encode(self):
+
+    ip = socket.inet_aton(
+        self.router
+    )
+
+    return (
+        struct.pack(
+            "!BB",
+            self.code,
+            4
+        ) +
+        ip
+    )
+```
+
+------
+
+# decode
+
+```
+@classmethod
+def decode(cls, data):
+
+    return cls(
+        socket.inet_ntoa(data)
+    )
+```
+
+------
+
+# STEP 46
+
+# DNSOption
+
+Option 6。
+
+------
+
+# DNSOption
+
+```
+class DNSOption(
+    DHCPOption
+):
+
+    code = 6
+```
+
+------
+
+# init
+
+```
+def __init__(self, dns):
+
+    self.dns = dns
+```
+
+------
+
+# encode
+
+```
+def encode(self):
+
+    ip = socket.inet_aton(
+        self.dns
+    )
+
+    return (
+        struct.pack(
+            "!BB",
+            self.code,
+            4
+        ) +
+        ip
+    )
+```
+
+------
+
+# STEP 47
+
+# LeaseTimeOption
+
+Option 51。
+
+------
+
+# LeaseTimeOption
+
+```
+class LeaseTimeOption(
+    DHCPOption
+):
+
+    code = 51
+```
+
+------
+
+# init
+
+```
+def __init__(self, seconds):
+
+    self.seconds = seconds
+```
+
+------
+
+# encode
+
+```
+def encode(self):
+
+    return struct.pack(
+
+        "!BBI",
+
+        self.code,
+
+        4,
+
+        self.seconds
+    )
+```
+
+------
+
+# 为什么 I？
+
+因为：
+
+lease time：
+
+```
+uint32
+```
+
+RFC 规定。
+
+------
+
+# decode
+
+```
+@classmethod
+def decode(cls, data):
+
+    value = struct.unpack(
+        "!I",
+        data
+    )[0]
+
+    return cls(value)
+```
+
+------
+
+# STEP 48
+
+# ServerIdentifierOption
+
+这是：
+
+# 最关键 Option 之一
+
+------
+
+# 为什么重要？
+
+客户端必须知道：
+
+```
+“到底是谁给我的 DHCP”
+```
+
+尤其：
+
+多个 DHCP Server 同时存在时。
+
+------
+
+# Option 54
+
+------
+
+# ServerIdentifierOption
+
+```
+class ServerIdentifierOption(
+    DHCPOption
+):
+
+    code = 54
+```
+
+------
+
+# init
+
+```
+def __init__(self, ip):
+
+    self.ip = ip
+```
+
+------
+
+# encode
+
+```
+def encode(self):
+
+    return (
+
+        struct.pack(
+            "!BB",
+            self.code,
+            4
+        )
+
+        +
+
+        socket.inet_aton(
+            self.ip
+        )
+    )
+```
+
+------
+
+# STEP 49
+
+# 注册所有 Option
+
+现在：
+
+# OPTION_REGISTRY
+
+升级。
+
+------
+
+# registry
+
+```
+OPTION_REGISTRY = {
+
+    1: SubnetMaskOption,
+
+    3: RouterOption,
+
+    6: DNSOption,
+
+    51: LeaseTimeOption,
+
+    53: MessageTypeOption,
+
+    54: ServerIdentifierOption,
+}
+```
+
+------
+
+# 现在：
+
+你已经真正：
+
+# 实现可扩展 DHCP Option Framework
+
+了。
+
+这其实已经非常专业。
+
+------
+
+# STEP 50
+
+# ACK 添加关键 Options
+
+现在：
+
+# handlers.py
+
+真正升级。
+
+------
+
+# import
+
+```
+from dhcp.options import (
+
+    SubnetMaskOption,
+
+    RouterOption,
+
+    DNSOption,
+
+    LeaseTimeOption,
+
+    ServerIdentifierOption
+)
+```
+
+------
+
+# OFFER 添加
+
+在：
+
+```
+offer.options.append(
+    MessageTypeOption(2)
+)
+```
+
+后面追加：
+
+------
+
+# subnet
+
+```
+offer.options.append(
+
+    SubnetMaskOption(
+        server.config.subnet_mask
+    )
+)
+```
+
+------
+
+# router
+
+```
+offer.options.append(
+
+    RouterOption(
+        server.config.router
+    )
+)
+```
+
+------
+
+# dns
+
+```
+offer.options.append(
+
+    DNSOption(
+        server.config.dns
+    )
+)
+```
+
+------
+
+# lease
+
+```
+offer.options.append(
+
+    LeaseTimeOption(
+        server.config.lease_time
+    )
+)
+```
+
+------
+
+# server id
+
+```
+offer.options.append(
+
+    ServerIdentifierOption(
+        server.config.server_ip
+    )
+)
+```
+
+------
+
+# STEP 51
+
+# ACK 同样追加
+
+在：
+
+```
+handle_request()
+```
+
+里：
+
+ACK 也加同样 options。
+
+------
+
+# 为什么 OFFER 和 ACK 都需要？
+
+因为：
+
+DHCP：
+
+```
+客户端会对比 OFFER 和 ACK
+```
+
+必须一致。
+
+------
+
+# STEP 52
+
+# 真正测试
+
+现在：
+
+重启服务。
+
+------
+
+# Windows
+
+管理员：
+
+```
+ipconfig /release
+
+ipconfig /renew
+```
+
+------
+
+# Linux
+
+```
+sudo dhclient -r
+
+sudo dhclient
+```
+
+------
+
+# 现在：
+
+客户端：
+
+# 很可能真正获得 IP
+
+了。
+
+------
+
+# 你应该看到：
+
+```
+IPv4 Address:
+192.168.1.100
+```
+
+------
+
+# 到这里：
+
+你已经真正：
+
+# 实现了：
+
+“可工作的 DHCP Server”
+
+------
+
+# 这是非常大的里程碑
+
+因为：
+
+你已经完成：
+
+| 功能                 | 状态 |
+| -------------------- | ---- |
+| DHCP Parser          | ✅    |
+| DHCP Serializer      | ✅    |
+| Option Framework     | ✅    |
+| DISCOVER/OFFER       | ✅    |
+| REQUEST/ACK          | ✅    |
+| Lease System         | ✅    |
+| Option Compatibility | ✅    |
+| Real Client Support  | ✅    |
+
+------
+
+# 现在：
+
+你已经不是：
+
+```
+“学 Python”
+```
+
+而是：
+
+# 真正在做网络服务开发
+
+了。
+
+------
+
+# 下一步真正会进入：
+
+# TFTP Server
+
+因为：
+
+现在 DHCP：
+
+已经能告诉客户端：
+
+```
+“去哪里下载 bootloader”
+```
+
+下一阶段：
+
+你会真正实现：
+
+# 文件传输协议
+
+包括：
+
+- RRQ
+- DATA
+- ACK
+- block number
+- retransmission
+- timeout
+- session
+
+这时候：
+
+# PXE 世界真正开始完整。
+
+
+
+# TFTP Server
+
+这是：
+
+# PXE 真正开始“下载文件”
+
+的阶段。
+
+直到现在：
+
+DHCP 只是：
+
+```
+“告诉客户端去哪”
+```
+
+真正：
+
+```
+下载 bootloader
+```
+
+靠的是：
+
+# TFTP
+
+------
+
+# 为什么 PXE 用 TFTP？
+
+历史原因。
+
+因为：
+
+```
+BIOS PXE ROM 极其简陋
+```
+
+只能实现：
+
+- UDP
+- 非常小协议
+
+所以：
+
+# TFTP 被选中
+
+------
+
+# TFTP 有多简单？
+
+非常极致。
+
+只有：
+
+| Opcode | 类型  |
+| ------ | ----- |
+| 1      | RRQ   |
+| 2      | WRQ   |
+| 3      | DATA  |
+| 4      | ACK   |
+| 5      | ERROR |
+
+PXE：
+
+通常只需要：
+
+```
+RRQ
+```
+
+即：
+
+# Read Request
+
+------
+
+# TFTP 最大特点
+
+# “锁步传输”
+
+即：
+
+```
+DATA
+↓
+ACK
+↓
+DATA
+↓
+ACK
+```
+
+一次只能发一个 block。
+
+------
+
+# 为什么？
+
+因为：
+
+```
+TFTP 设计于1980年代
+```
+
+那时候：
+
+- 网络差
+- 内存小
+- CPU弱
+
+所以：
+
+```
+设计极度保守
+```
+
+------
+
+# 现在开始：
+
+# 工程化实现 TFTP
+
+------
+
+# TFTP 结构
+
+我们之前已经预留：
+
+```
+tftp/
+├── server.py
+├── protocol.py
+└── session.py
+```
+
+这是非常正确的结构。
+
+------
+
+# 分层思想（重要）
+
+| 文件        | 职责         |
+| ----------- | ------------ |
+| protocol.py | 协议包       |
+| server.py   | 主服务       |
+| session.py  | 单客户端会话 |
+
+------
+
+# 为什么必须 Session？
+
+因为：
+
+TFTP：
+
+```
+每个客户端
+都有独立传输状态
+```
+
+例如：
+
+- 当前 block
+- 文件位置
+- timeout
+- retransmission
+
+------
+
+# DHCP 为什么不需要 Session？
+
+因为：
+
+DHCP：
+
+```
+短请求
+无连接
+```
+
+而：
+
+TFTP：
+
+```
+是“持续传输”
+```
+
+------
+
+# STEP 53
+
+# protocol.py
+
+现在真正开始：
+
+# TFTP Packet Framework
+
+------
+
+# 创建：
+
+```
+tftp/protocol.py
+```
+
+------
+
+# TFTP Opcode
+
+------
+
+# constants
+
+```
+OP_RRQ = 1
+
+OP_WRQ = 2
+
+OP_DATA = 3
+
+OP_ACK = 4
+
+OP_ERROR = 5
+```
+
+------
+
+# 为什么先定义常量？
+
+因为：
+
+真正工程：
+
+```
+不能到处写魔法数字
+```
+
+------
+
+# STEP 54
+
+# RRQ Packet
+
+真正开始：
+
+# TFTP Read Request
+
+------
+
+# RRQ格式
+
+TFTP RRQ：
+
+```
+2 bytes opcode
+filename
+0
+mode
+0
+```
+
+例如：
+
+```
+\x00\x01
+pxelinux.0
+\x00
+octet
+\x00
+```
+
+------
+
+# RRQPacket
+
+------
+
+# class
+
+```
+import struct
+```
+
+------
+
+# RRQPacket
+
+```
+class RRQPacket:
+
+    opcode = OP_RRQ
+```
+
+------
+
+# init
+
+```
+def __init__(
+    self,
+    filename,
+    mode
+):
+
+    self.filename = filename
+
+    self.mode = mode
+```
+
+------
+
+# from_bytes
+
+现在真正开始：
+
+# TFTP Parser
+
+------
+
+# parser
+
+```
+@classmethod
+def from_bytes(cls, data):
+```
+
+------
+
+# 去掉 opcode
+
+```
+payload = data[2:]
+```
+
+为什么？
+
+因为：
+
+前2字节：
+
+```
+是 opcode
+```
+
+------
+
+# split
+
+```
+parts = payload.split(b"\x00")
+```
+
+------
+
+# filename
+
+```
+filename = parts[0].decode()
+```
+
+------
+
+# mode
+
+```
+mode = parts[1].decode()
+```
+
+------
+
+# return
+
+```
+return cls(
+    filename,
+    mode
+)
+```
+
+------
+
+# STEP 55
+
+# parse_packet()
+
+现在：
+
+需要：
+
+# Dispatcher
+
+------
+
+# parse_packet
+
+```
+def parse_packet(data):
+```
+
+------
+
+# opcode
+
+```
+opcode = struct.unpack(
+    "!H",
+    data[:2]
+)[0]
+```
+
+------
+
+# 为什么 H？
+
+因为：
+
+TFTP opcode：
+
+```
+uint16
+```
+
+------
+
+# RRQ
+
+```
+if opcode == OP_RRQ:
+
+    return RRQPacket.from_bytes(
+        data
+    )
+```
+
+------
+
+# STEP 56
+
+# TFTP Server
+
+现在：
+
+# server.py
+
+------
+
+# TFTPServer
+
+```
+import socket
+
+from utils.base_server import (
+    BaseServer
+)
+
+from tftp.protocol import (
+    parse_packet,
+    RRQPacket
+)
+```
+
+------
+
+# class
+
+```
+class TFTPServer(BaseServer):
+
+    def __init__(
+        self,
+        config,
+        logger
+    ):
+
+        super().__init__()
+
+        self.config = config
+
+        self.logger = logger
+
+        self.sock = None
+```
+
+------
+
+# STEP 57
+
+# start()
+
+------
+
+# start
+
+```
+def start(self):
+
+    self.sock = socket.socket(
+        socket.AF_INET,
+        socket.SOCK_DGRAM
+    )
+
+    self.sock.bind(
+        (
+            self.config.tftp_bind_ip,
+            self.config.tftp_port
+        )
+    )
+
+    self.running = True
+
+    self.logger.info(
+        "TFTP Server started"
+    )
+
+    self.run_loop()
+```
+
+------
+
+# STEP 58
+
+# run_loop()
+
+------
+
+# loop
+
+```
+def run_loop(self):
+
+    while self.running:
+
+        try:
+
+            data, addr = (
+                self.sock.recvfrom(
+                    4096
+                )
+            )
+```
+
+------
+
+# parse
+
+```
+packet = parse_packet(data)
+```
+
+------
+
+# RRQ
+
+```
+if isinstance(
+    packet,
+    RRQPacket
+):
+```
+
+------
+
+# log
+
+```
+self.logger.info(
+
+    f"RRQ "
+    f"{packet.filename} "
+    f"from {addr}"
+)
+```
+
+------
+
+# except
+
+```
+except Exception as e:
+
+    self.logger.exception(e)
+```
+
+------
+
+# STEP 59
+
+# main.py 启动 TFTP
+
+现在：
+
+# 真正双服务
+
+------
+
+# import
+
+```
+from tftp.server import (
+    TFTPServer
+)
+```
+
+------
+
+# 创建
+
+```
+tftp_server = TFTPServer(
+    config,
+    logger
+)
+```
+
+------
+
+# 启动方式（重要）
+
+现在：
+
+不能：
+
+```
+dhcp.start()
+tftp.start()
+```
+
+因为：
+
+```
+第一个 start()
+会阻塞
+```
+
+------
+
+# 所以：
+
+第一次真正：
+
+# 多服务并发
+
+------
+
+# threading
+
+```
+import threading
+```
+
+------
+
+# DHCP Thread
+
+```
+dhcp_thread = threading.Thread(
+
+    target=dhcp_server.start,
+
+    daemon=True
+)
+```
+
+------
+
+# TFTP Thread
+
+```
+tftp_thread = threading.Thread(
+
+    target=tftp_server.start,
+
+    daemon=True
+)
+```
+
+------
+
+# start
+
+```
+dhcp_thread.start()
+
+tftp_thread.start()
+```
+
+------
+
+# 主线程保持运行
+
+```
+dhcp_thread.join()
+
+tftp_thread.join()
+```
+
+------
+
+# 到这里：
+
+你已经真正：
+
+# 实现多服务架构
+
+了。
+
+------
+
+# STEP 60
+
+# 测试 RRQ
+
+现在：
+
+# 不需要 PXE
+
+------
+
+# Windows
+
+安装：
+
+Tftpd64
+
+或者：
+
+Wireshark
+
+里的 tftp client。
+
+------
+
+# Linux
+
+直接：
+
+```
+tftp 127.0.0.1
+```
+
+------
+
+# get file
+
+```
+get pxelinux.0
+```
+
+------
+
+# 你应该看到：
+
+```
+RRQ pxelinux.0 from ...
+```
+
+------
+
+# 到这里：
+
+你已经真正：
+
+# 实现 TFTP Request Parser
+
+了。
+
+------
+
+# 下一步真正关键
+
+现在：
+
+客户端：
+
+```
+已经能请求文件
+```
+
+下一阶段：
+
+# 真正发送文件
+
+包括：
+
+- DATA packet
+- ACK
+- block number
+- retransmission
+- timeout
+- session
+
+这一步：
+
+你会真正理解：
+
+# “可靠 UDP 协议”
+
+是怎么设计的。
+
+# TFTP 真正核心
+
+# DATA / ACK / Session
+
+直到现在：
+
+你只是：
+
+```
+看到了 RRQ
+```
+
+但：
+
+真正 TFTP：
+
+# 核心是文件传输状态机
+
+------
+
+# TFTP 最重要理解
+
+它虽然是 UDP。
+
+但：
+
+# 它自己实现了“可靠传输”
+
+即：
+
+```
+应用层 TCP
+```
+
+------
+
+# TFTP 如何可靠？
+
+机制非常简单：
+
+------
+
+# 服务器：
+
+```
+发送 DATA(block=1)
+```
+
+客户端：
+
+```
+回复 ACK(block=1)
+```
+
+服务器：
+
+```
+发送 DATA(block=2)
+```
+
+------
+
+# 如果 ACK 丢失？
+
+服务器：
+
+```
+超时重发
+```
+
+------
+
+# 这就是：
+
+# Stop-and-Wait Protocol
+
+------
+
+# 为什么 TFTP 慢？
+
+因为：
+
+```
+一次只能发送一个 block
+```
+
+必须：
+
+```
+等 ACK
+```
+
+------
+
+# 现在：
+
+真正开始：
+
+# Session Architecture
+
+这是整个工程关键。
+
+------
+
+# 为什么必须 Session？
+
+因为：
+
+每个客户端：
+
+```
+都在下载不同文件
+```
+
+需要独立状态：
+
+| 状态      | 示例     |
+| --------- | -------- |
+| 当前block | 12       |
+| 文件偏移  | 6144     |
+| 重传次数  | 1        |
+| socket    | 独立端口 |
+
+------
+
+# STEP 61
+
+# session.py
+
+现在真正开始：
+
+# TFTP Session
+
+------
+
+# 创建：
+
+```
+tftp/session.py
+```
+
+------
+
+# Session 类
+
+------
+
+# imports
+
+```
+import os
+
+import socket
+
+import struct
+```
+
+------
+
+# constants
+
+```
+from tftp.protocol import (
+
+    OP_DATA,
+
+    OP_ACK
+)
+```
+
+------
+
+# class
+
+```
+class TFTPSession:
+```
+
+------
+
+# STEP 62
+
+# **init**
+
+------
+
+# init
+
+```
+def __init__(
+
+    self,
+
+    server,
+
+    client_addr,
+
+    filename
+):
+```
+
+------
+
+# 保存状态
+
+```
+self.server = server
+
+self.client_addr = client_addr
+
+self.filename = filename
+```
+
+------
+
+# 当前 block
+
+```
+self.block = 1
+```
+
+------
+
+# 为什么从1开始？
+
+RFC规定：
+
+| block | 意义        |
+| ----- | ----------- |
+| 1     | 第一个 DATA |
+| 2     | 第二个 DATA |
+
+------
+
+# block size
+
+```
+self.block_size = 512
+```
+
+------
+
+# 为什么 512？
+
+经典 TFTP：
+
+```
+固定512字节
+```
+
+------
+
+# STEP 63
+
+# 打开文件
+
+------
+
+# path
+
+```
+path = os.path.join(
+
+    server.config.tftp_root,
+
+    filename
+)
+```
+
+------
+
+# open
+
+```
+self.fp = open(
+    path,
+    "rb"
+)
+```
+
+------
+
+# 为什么 rb？
+
+因为：
+
+PXE 文件：
+
+```
+是二进制
+```
+
+------
+
+# STEP 64
+
+# 独立 socket（非常关键）
+
+这是 TFTP 最重要特点之一。
+
+------
+
+# 为什么？
+
+TFTP：
+
+```
+69端口
+只用于 RRQ
+```
+
+真正传输：
+
+```
+会切换到随机新端口
+```
+
+------
+
+# 为什么这么设计？
+
+因为：
+
+多个客户端：
+
+```
+不能共享69
+```
+
+------
+
+# session socket
+
+```
+self.sock = socket.socket(
+
+    socket.AF_INET,
+
+    socket.SOCK_DGRAM
+)
+```
+
+------
+
+# timeout
+
+```
+self.sock.settimeout(3)
+```
+
+------
+
+# 为什么 timeout？
+
+因为：
+
+TFTP：
+
+```
+必须支持重传
+```
+
+------
+
+# STEP 65
+
+# send_data()
+
+真正开始：
+
+# DATA Packet
+
+------
+
+# DATA格式
+
+TFTP DATA：
+
+```
+2 bytes opcode
+2 bytes block
+N bytes data
+```
+
+------
+
+# send_data
+
+```
+def send_data(self):
+```
+
+------
+
+# read
+
+```
+data = self.fp.read(
+    self.block_size
+)
+```
+
+------
+
+# DATA Packet
+
+```
+packet = (
+
+    struct.pack(
+
+        "!HH",
+
+        OP_DATA,
+
+        self.block
+    )
+
+    +
+
+    data
+)
+```
+
+------
+
+# sendto
+
+```
+self.sock.sendto(
+
+    packet,
+
+    self.client_addr
+)
+```
+
+------
+
+# log
+
+```
+self.server.logger.info(
+
+    f"Send block "
+    f"{self.block}"
+)
+```
+
+------
+
+# return data length
+
+```
+return len(data)
+```
+
+------
+
+# 为什么返回长度？
+
+因为：
+
+TFTP：
+
+```
+最后一个block < 512
+```
+
+这表示：
+
+# 文件结束
+
+------
+
+# STEP 66
+
+# wait_ack()
+
+真正开始：
+
+# ACK机制
+
+------
+
+# ACK格式
+
+```
+2 bytes opcode
+2 bytes block
+```
+
+------
+
+# wait_ack
+
+```
+def wait_ack(self):
+```
+
+------
+
+# recv
+
+```
+data, addr = (
+    self.sock.recvfrom(1024)
+)
+```
+
+------
+
+# unpack
+
+```
+opcode, block = struct.unpack(
+
+    "!HH",
+
+    data[:4]
+)
+```
+
+------
+
+# 检查
+
+```
+if opcode != OP_ACK:
+
+    return False
+```
+
+------
+
+# block match
+
+```
+if block != self.block:
+
+    return False
+```
+
+------
+
+# log
+
+```
+self.server.logger.info(
+
+    f"ACK block "
+    f"{block}"
+)
+```
+
+------
+
+# success
+
+```
+return True
+```
+
+------
+
+# STEP 67
+
+# run()
+
+现在真正进入：
+
+# Session State Machine
+
+------
+
+# run
+
+```
+def run(self):
+```
+
+------
+
+# loop
+
+```
+while True:
+```
+
+------
+
+# send
+
+```
+size = self.send_data()
+```
+
+------
+
+# wait ack
+
+```
+ok = self.wait_ack()
+```
+
+------
+
+# retry
+
+现在先简单。
+
+------
+
+# timeout
+
+```
+if not ok:
+
+    continue
+```
+
+------
+
+# EOF
+
+```
+if size < self.block_size:
+
+    self.server.logger.info(
+        "Transfer complete"
+    )
+
+    break
+```
+
+------
+
+# next block
+
+```
+self.block += 1
+```
+
+------
+
+# STEP 68
+
+# finally
+
+必须。
+
+------
+
+# close
+
+```
+finally:
+
+    self.fp.close()
+
+    self.sock.close()
+```
+
+------
+
+# 为什么必须 finally？
+
+因为：
+
+网络服务：
+
+```
+资源泄漏 = 慢性死亡
+```
+
+------
+
+# STEP 69
+
+# server.py 接入 Session
+
+现在：
+
+真正开始：
+
+# 多客户端传输
+
+------
+
+# import
+
+```
+from tftp.session import (
+    TFTPSession
+)
+```
+
+------
+
+# RRQ handler
+
+替换：
+
+```
+self.logger.info(...)
+```
+
+后面：
+
+------
+
+# 创建 session
+
+```
+session = TFTPSession(
+
+    self,
+
+    addr,
+
+    packet.filename
+)
+```
+
+------
+
+# thread
+
+```
+import threading
+```
+
+------
+
+# start thread
+
+```
+threading.Thread(
+
+    target=session.run,
+
+    daemon=True
+
+).start()
+```
+
+------
+
+# 为什么必须线程？
+
+因为：
+
+TFTP：
+
+```
+一次传输
+可能持续几十秒
+```
+
+如果不用线程：
+
+```
+整个服务器阻塞
+```
+
+------
+
+# 现在：
+
+你已经真正：
+
+# 实现多客户端 TFTP
+
+了。
+
+------
+
+# STEP 70
+
+# 测试
+
+现在：
+
+在：
+
+```
+./boot
+```
+
+放一个文件：
+
+例如：
+
+```
+pxelinux.0
+```
+
+或者：
+
+```
+test.txt
+```
+
+------
+
+# Linux
+
+```
+tftp 127.0.0.1
+```
+
+------
+
+# get
+
+```
+get test.txt
+```
+
+------
+
+# 你应该看到：
+
+```
+RRQ test.txt
+Send block 1
+ACK block 1
+Transfer complete
+```
+
+------
+
+# 到这里：
+
+你已经真正：
+
+# 实现完整 TFTP 文件传输
+
+了。
+
+------
+
+# 这一步非常重大
+
+因为：
+
+你已经完成：
+
+| 功能               | 状态 |
+| ------------------ | ---- |
+| RRQ Parser         | ✅    |
+| DATA Packet        | ✅    |
+| ACK Packet         | ✅    |
+| Session            | ✅    |
+| Retransmission基础 | ✅    |
+| EOF检测            | ✅    |
+| 多客户端线程       | ✅    |
+| 文件传输           | ✅    |
+
+------
+
+# 现在：
+
+你已经拥有：
+
+# 一个真正工作的：
+
+# DHCP + TFTP Server
+
+了。
+
+这已经是：
+
+# 真正 PXE Server 雏形。

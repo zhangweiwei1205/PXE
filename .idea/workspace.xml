@@ -2,31 +2,9 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="57870710-abb2-45b5-b0ac-8767cc900983" name="更改" comment="">
-      <change afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/inspectionProfiles/profiles_settings.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/project.iml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/config.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/dhcp/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/dhcp/options.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/dhcp/packet.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/dhcp/server.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/logger.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pxe/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/test/01.封装一个最小二进制包.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/test/02.手写一个“迷你 DHCP 包.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/test/03.UDP Server 最小例子.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/test/04.客户端.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/test/05.最小DHCPServer.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/test/06.DHCP_OFFER.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/test/07.完成OFFERServer.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/test/08.重构DHCP.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/tftp/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/utils/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/utils/base_server.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/test/08.重构DHCP.py" beforeDir="false" afterPath="$PROJECT_DIR$/test/08.重构DHCP.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -55,31 +33,31 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "Python.01.封装一个最小二进制包.executor": "Run",
-    "Python.02.手写一个“迷你 DHCP 包.executor": "Run",
-    "Python.03.UDP Server 最小例子.executor": "Run",
-    "Python.04.客户端.executor": "Run",
-    "Python.05.最小DHCPServer.executor": "Run",
-    "Python.07.完成OFFERServer.executor": "Run",
-    "Python.08.重构DHCP.executor": "Run",
-    "Python.config.executor": "Run",
-    "Python.main.executor": "Run",
-    "Python.packet.executor": "Run",
-    "Python.server.executor": "Run",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "master",
-    "ignore.virus.scanning.warn.message": "true",
-    "nodejs_package_manager_path": "npm",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;Python.01.封装一个最小二进制包.executor&quot;: &quot;Run&quot;,
+    &quot;Python.02.手写一个“迷你 DHCP 包.executor&quot;: &quot;Run&quot;,
+    &quot;Python.03.UDP Server 最小例子.executor&quot;: &quot;Run&quot;,
+    &quot;Python.04.客户端.executor&quot;: &quot;Run&quot;,
+    &quot;Python.05.最小DHCPServer.executor&quot;: &quot;Run&quot;,
+    &quot;Python.07.完成OFFERServer.executor&quot;: &quot;Run&quot;,
+    &quot;Python.08.重构DHCP.executor&quot;: &quot;Run&quot;,
+    &quot;Python.config.executor&quot;: &quot;Run&quot;,
+    &quot;Python.main.executor&quot;: &quot;Run&quot;,
+    &quot;Python.packet.executor&quot;: &quot;Run&quot;,
+    &quot;Python.server.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RunManager" selected="Python.08.重构DHCP">
     <configuration name="03.UDP Server 最小例子" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="project" />
@@ -233,7 +211,10 @@
       <workItem from="1779589429904" duration="5143000" />
       <workItem from="1779595419628" duration="2972000" />
       <workItem from="1779601813004" duration="1338000" />
-      <workItem from="1779609658287" duration="13988000" />
+      <workItem from="1779609658287" duration="15031000" />
+      <workItem from="1779716692465" duration="1407000" />
+      <workItem from="1779838913388" duration="98000" />
+      <workItem from="1779839021464" duration="524000" />
     </task>
     <servers />
   </component>
@@ -243,7 +224,7 @@
   <component name="com.intellij.coverage.CoverageDataManagerImpl">
     <SUITE FILE_PATH="coverage/project$04_.coverage" NAME="04.客户端 覆盖结果" MODIFIED="1779614238358" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/test" />
     <SUITE FILE_PATH="coverage/project$server.coverage" NAME="server 覆盖结果" MODIFIED="1779610468968" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/dhcp" />
-    <SUITE FILE_PATH="coverage/project$08_DHCP.coverage" NAME="08.重构DHCP 覆盖结果" MODIFIED="1779626451308" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/test" />
+    <SUITE FILE_PATH="coverage/project$08_DHCP.coverage" NAME="08.重构DHCP 覆盖结果" MODIFIED="1779718004758" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/test" />
     <SUITE FILE_PATH="coverage/project$05_DHCPServer.coverage" NAME="05.最小DHCPServer 覆盖结果" MODIFIED="1779620201948" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/test" />
     <SUITE FILE_PATH="coverage/project$01_.coverage" NAME="01.封装一个最小二进制包 覆盖结果" MODIFIED="1779613810872" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/test" />
     <SUITE FILE_PATH="coverage/project$packet.coverage" NAME="packet 覆盖结果" MODIFIED="1779593509893" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/dhcp" />
